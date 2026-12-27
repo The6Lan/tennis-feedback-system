@@ -641,7 +641,9 @@ def table_extra(doc, headers, rows, widths):
 
 
 def safe_name(text):
-    return re.sub(r'[\\/:*?"<>|\s]+', "", text)
+    cleaned = re.sub(r'[\\/:*?"<>|\s]+', "", text)
+    cleaned = re.sub(r"\.{2,}", ".", cleaned).strip(".")
+    return cleaned
 
 
 def main():
@@ -650,11 +652,20 @@ def main():
     ap.add_argument("--out", default=None, help="输出 docx 路径（默认：<学员>-<日期>教案.docx）")
     args = ap.parse_args()
 
-    with open(args.data, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    try:
+        with open(args.data, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        raise SystemExit(f"找不到 lesson.json：{args.data}")
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"lesson.json 不是合法 JSON（第 {e.lineno} 行第 {e.colno} 列）：{e.msg}")
+    except OSError as e:
+        raise SystemExit(f"无法读取 lesson.json：{e}")
     validate(data)
 
-    out = args.out or f'{safe_name(data["student"])}-{data["date"]}教案.docx'
+    student_part = safe_name(data["student"]) or "学员"
+    out = args.out or f'{student_part}-{data["date"]}教案.docx'
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     build(data, out)
     print("已生成:", os.path.abspath(out))
 

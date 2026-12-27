@@ -1,0 +1,107 @@
+{
+  "schema_version": "1",
+  "capabilities": [
+    "生成docx"
+  ],
+  "dependencies": [
+    {
+      "id": "python-runtime",
+      "type": "runtime",
+      "required": true,
+      "auth_type": "none",
+      "capabilities": [
+        "生成docx"
+      ],
+      "checks": [
+        {
+          "id": "python-version",
+          "type": "python",
+          "min_version": "3.9",
+          "required": true
+        }
+      ],
+      "setup": {
+        "official_home_url": "https://www.python.org/",
+        "official_docs_url": "https://docs.python.org/3/",
+        "download_url": "https://www.python.org/downloads/",
+        "steps": [
+          "在终端执行 python3 --version，确认版本不低于 3.9",
+          "没有 python3 或版本过低：按上面官网下载安装 Python 3.9 及以上",
+          "安装后重跑 python3 <skill目录>/scripts/check_environment.py，确认 python-version 为 ready"
+        ],
+        "verify": "python3 --version",
+        "security": "只检查解释器版本，不读取凭据、不联网、不自动安装任何软件",
+        "verified_at": "2026-12-26",
+        "applies_to_version": "Python 3.9 及以上"
+      },
+      "degradation": [
+        {
+          "capability": "生成docx",
+          "trigger": "环境检查显示 python-version 为 missing 或 unavailable（未安装 Python 或版本低于 3.9）",
+          "fallback": "不生成 .docx：直接在对话里按 references/content-guide.md 的五大块输出完整教案文字，并标注“未生成 docx 文件”",
+          "user_input": "",
+          "limitations": "没有 docx 文件、没有版式，无法把文件交给用户下载或打开，学员只能看到文字",
+          "evidence_label": "部分验证",
+          "recovery": "按 references/setup-guide.md 装好 Python 后重跑 scripts/check_environment.py，返回 ready 再重跑 scripts/build_student_docx.py",
+          "stop_condition": "用户明确要求必须交付 .docx 文件且环境无法补齐时，说明原因并停止"
+        }
+      ]
+    },
+    {
+      "id": "python-docx",
+      "type": "local-tool",
+      "required": true,
+      "auth_type": "none",
+      "capabilities": [
+        "生成docx"
+      ],
+      "checks": [
+        {
+          "id": "docx-module",
+          "type": "python",
+          "name": "docx",
+          "required": true
+        }
+      ],
+      "setup": {
+        "official_home_url": "https://python-docx.readthedocs.io/en/latest/",
+        "official_docs_url": "https://python-docx.readthedocs.io/en/latest/",
+        "download_url": "https://pypi.org/project/python-docx/",
+        "steps": [
+          "执行 python3 -m pip install --user python-docx 安装（已装过会提示已存在，不会重复装）",
+          "若提示 externally-managed-environment：改用虚拟环境 python3 -m venv ~/.workbuddy/venvs/student-lesson，激活后执行 pip install python-docx，并用该环境的 python 运行脚本",
+          "重跑 python3 <skill目录>/scripts/check_environment.py，确认 docx-module 为 ready",
+          "重跑 python3 <skill目录>/scripts/build_student_docx.py --data <lesson.json> 生成文档"
+        ],
+        "verify": "python3 -c \"import docx; print(docx.__version__)\"",
+        "security": "只安装 Python 文档处理库，不涉及账号、凭据或网络服务；建议装在用户目录或虚拟环境，不要用 sudo 全局安装",
+        "verified_at": "2026-12-26",
+        "applies_to_version": "python-docx 1.0 及以上（本机实测 1.2.0）"
+      },
+      "degradation": [
+        {
+          "capability": "生成docx",
+          "trigger": "环境检查显示 docx-module 为 missing（python-docx 未安装）或脚本启动时报缺少 python-docx",
+          "fallback": "不生成 .docx：直接在对话里按 references/content-guide.md 的五大块输出完整教案文字，并标注“未生成 docx 文件”",
+          "user_input": "",
+          "limitations": "没有 docx 文件、没有版式（字体、表格、高亮框、页码），无法把文件交给用户下载或打开",
+          "evidence_label": "部分验证",
+          "recovery": "按 references/setup-guide.md 的 python-docx 一节安装后重跑 scripts/check_environment.py，返回 ready 再重跑 scripts/build_student_docx.py",
+          "stop_condition": "用户明确要求必须交付 .docx 文件且无法安装 python-docx 时，说明原因并停止"
+        }
+      ]
+    }
+  ],
+  "functional_degradations": [
+    {
+      "capability": "生成docx",
+      "trigger": "环境检查返回 needs_setup 或 unavailable；或 build_student_docx.py 因缺 python-docx 退出",
+      "fallback": "在对话里按 references/content-guide.md 的五大块输出完整教案文字，保留五大块顺序与内容规则，明确标注“未生成 docx 文件”",
+      "user_input": "",
+      "limitations": "未生成 Word 文件，版式未渲染，文件名与归档目录不产生；后续改稿只能改文字，需等环境补齐后重新生成 docx",
+      "evidence_label": "部分验证",
+      "recovery": "按 references/setup-guide.md 安装 Python / python-docx 后重跑 scripts/check_environment.py，ready 后用 scripts/build_student_docx.py 重新生成",
+      "stop_condition": "用户明确要求必须交付 .docx 文件且环境无法补齐时停止，并说明需要补齐的项"
+    }
+  ]
+}
